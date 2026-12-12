@@ -16,6 +16,15 @@ describe('render', () => {
       expect(render('{{i}}', {})).toBe('')
     })
 
+    it('renders scope keys that share a name with Object.prototype members', () => {
+      for (const name of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) {
+        const scope = {}
+        Object.defineProperty(scope, name, { value: 'x', enumerable: true })
+        expect(render(`Hi {{${name}}}`, scope)).toBe('Hi x')
+        expect(render(`Hi {{ ${name} }}`, scope)).toBe('Hi x')
+      }
+    })
+
     it('can interpolate a single variable', () => {
       expect(
         render('{{i}}', {

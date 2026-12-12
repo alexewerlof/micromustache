@@ -1,4 +1,4 @@
-import { parsePath } from './parse'
+import { parsePath, Cache } from './parse'
 
 interface ISuccessCases {
   [input: string]: string[]
@@ -150,5 +150,36 @@ describe('parsePath()', () => {
       expect(() => parsePath((undefined as unknown) as string)).toThrow(TypeError)
       expect(() => parsePath((13 as unknown) as string)).toThrow(TypeError)
     })
+  })
+
+  describe('.cached()', () => {
+    // These names exist on Object.prototype. The cache must not mistake them for cached refs.
+    const prototypeNames = ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']
+
+    for (const name of prototypeNames) {
+      it(`parses '${name}' instead of returning an inherited value`, () => {
+        expect(parsePath.cached(name)).toEqual([name])
+        // second call is served from the cache
+        expect(parsePath.cached(name)).toEqual([name])
+      })
+    }
+  })
+})
+
+describe('Cache', () => {
+  it('returns undefined for keys that were never set, even Object.prototype names', () => {
+    const cache = new Cache<string[]>(10)
+    expect(cache.get('constructor')).toBeUndefined()
+    expect(cache.get('toString')).toBeUndefined()
+    expect(cache.get('__proto__')).toBeUndefined()
+  })
+
+  it('stores and evicts a __proto__ key like any other key', () => {
+    const cache = new Cache<string[]>(1)
+    cache.set('__proto__', ['__proto__'])
+    expect(cache.get('__proto__')).toEqual(['__proto__'])
+    cache.set('a', ['a'])
+    expect(cache.get('__proto__')).toBeUndefined()
+    expect(cache.get('a')).toEqual(['a'])
   })
 })

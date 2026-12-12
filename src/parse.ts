@@ -35,7 +35,8 @@ export class Cache<T> {
 
   public reset(): void {
     this.oldestIndex = 0
-    this.map = {}
+    // No prototype: paths like `constructor` or `__proto__` must not hit inherited members
+    this.map = Object.create(null) as Record<string, T>
     this.cachedKeys = new Array<string>(this.size)
   }
 
